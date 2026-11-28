@@ -2927,8 +2927,8 @@ html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:
     <div id="loginStorePane">
       <label for="loginStoreCode">Store Code</label>
       <input id="loginStoreCode" type="text" placeholder="e.g. DC288" autocomplete="off">
-      <label for="loginStorePin">PIN</label>
-      <input id="loginStorePin" type="password" placeholder="PIN" autocomplete="off">
+      <label for="loginStorePin">Password</label>
+      <input id="loginStorePin" type="password" placeholder="Sales password" autocomplete="current-password">
       <button class="primary" id="loginStoreBtn" type="button">Enter</button>
       <div class="login-error" id="loginStoreError"></div>
     </div>
@@ -3447,9 +3447,9 @@ html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:
           <div id="usersSummary" class="bar-summary"></div>
           <div class="bar-actions">
             <button class="btn primary" id="userAddBtn" type="button">+ Add user</button>
-            <button class="btn" id="userImportBtn" type="button">Import from Excel</button>
-            <button class="btn" id="bulkCreateStoresBtn" type="button">Bulk-create store logins</button>
-            <button class="btn" id="bulkCreateManagersBtn" type="button">Bulk-create managers</button>
+            <button class="btn" id="userImportBtn" type="button" style="display:none">Import from Excel</button>
+            <button class="btn" id="bulkCreateStoresBtn" type="button" style="display:none">Bulk-create store logins</button>
+            <button class="btn" id="bulkCreateManagersBtn" type="button" style="display:none">Bulk-create managers</button>
             <div class="exp-dd"><button type="button" class="btn exp-btn" aria-haspopup="menu" aria-expanded="false">Export <span class="exp-caret" aria-hidden="true"></span></button><div class="exp-menu" role="menu"><button class="exp-item" role="menuitem" id="usersExportBtn" type="button"><span class="exp-ic xl">XLS</span>Excel (.csv)</button></div></div>
           </div>
         </div>
@@ -3869,7 +3869,7 @@ html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:
   <div class="modal">
     <div class="modal-head"><h3 id="userModalTitle">Add User</h3><button class="modal-x" id="userModalClose" type="button">×</button></div>
     <div class="modal-body">
-      <div class="field"><label for="umUsername">Username *</label><input id="umUsername" type="text" placeholder="e.g. areamgr1"></div>
+      <div class="field"><label for="umUsername">Sales login *</label><input id="umUsername" type="text" list="umSalesList" placeholder="Type a name or email, pick from the list" autocomplete="off"><datalist id="umSalesList"></datalist><small id="umSalesHint">Logins and passwords are managed in the Sales dashboard.</small></div>
       <div class="field"><label for="umDisplay">Display name</label><input id="umDisplay" type="text" placeholder="Full name"></div>
       <div class="field"><label for="umRole">Role</label>
         <select id="umRole">
@@ -3882,7 +3882,7 @@ html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:
 </select>
       </div>
       <div class="field" id="umDeptWrap" style="display:none"><label for="umDepartment">Department</label><input id="umDepartment" type="text" list="umDeptList" placeholder="e.g. Maintenance, Marketing, HR"><datalist id="umDeptList"></datalist></div>
-      <div class="field"><label for="umPassword">Password</label><input id="umPassword" type="text" placeholder="Min 6 characters · blank = keep current (new user: random)"></div>
+      <div class="field" style="display:none"><label for="umPassword">Password</label><input id="umPassword" type="text"></div>
       <div class="field wide">
         <label>Assigned stores (for AM / OP / Department / Viewer roles)</label>
         <select id="umStores" multiple hidden aria-hidden="true" tabindex="-1" style="display:none"></select>
@@ -3975,23 +3975,37 @@ var SESSION_KEY = "sgm_ops_control_session_v1";
   /* ============================================================
    SUPABASE CONFIG — filled in for production
    ============================================================ */
-var SUPABASE_URL  = "https://zbbojjgvryhsqzpuwcyq.supabase.co";
-var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpiYm9qamd2cnloc3F6cHV3Y3lxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwODU2NjcsImV4cCI6MjEwNzY2MTY2N30.v2h0xe9T0raiCYmrSEljywKHwy6q-Ve5XFRXHF_gKUQ";
+/* MERGED INTO THE SALES PROJECT (29 Nov 2026): SGM data lives in the Sales database, schema "sgm",
+   and everyone signs in with their Sales login. Inside the Sales dashboard (SGM_EMBED) the
+   dashboard's sign-in is used, like Menu Mix. */
+var SGM_EMBED = (function(){ try { return window.self !== window.top; } catch(e){ return true; } })();
+var SUPABASE_URL  = "https://gwpzztcojzirwdqdwikq.supabase.co";
+var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd3cHp6dGNvanppcndkcWR3aWtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyMjAxNTYsImV4cCI6MjEwODc5NjE1Nn0._TFYNKT1LYj4y6nSJRtmCLiMB756QmEgV_6atAweUu0";
 
 var supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
   {
+    db: { schema: "sgm" },
     auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      storageKey: "sgm_auth_session"
+      persistSession: !SGM_EMBED,          /* inside the dashboard: memory only, never touches the dashboard's own sign-in */
+      autoRefreshToken: !SGM_EMBED,        /* inside the dashboard the dashboard refreshes and passes the new sign-in */
+      detectSessionInUrl: false,
+      storageKey: SGM_EMBED ? "sgm_embed_session" : "sgm_sales_auth_session"
     }
   }
 );
 
 /* Convenience alias so we don't type supabaseClient everywhere */
 var sb = supabaseClient;
+/* Inside the Sales dashboard the sign-in belongs to the dashboard. A real sign-out here would end
+   the dashboard's session too, so "sign out" only forgets the borrowed copy in this page. */
+if(SGM_EMBED){
+  sb.auth.signOut = async function(){
+    try { if(typeof sb.auth._removeSession === "function") await sb.auth._removeSession(); } catch(e){}
+    return { error: null };
+  };
+}
 
 /* ============================================================
    DEFAULT STORE MASTER LIST (69 outlets)
@@ -4103,6 +4117,15 @@ function entryWarnings(rec, c){
    function, check it; refresh it if needed; otherwise ask to sign in again. */
 var sessionExpiredShown = false;
 async function sgmFreshSession(){
+  if(SGM_EMBED){
+    /* Inside the Sales dashboard the dashboard owns the sign-in: ask it for a current one */
+    var es = (await sb.auth.getSession()).data.session;
+    if(es && es.expires_at * 1000 - Date.now() > 90000) return es;
+    var tok = await sgmParentToken(15000);
+    if(tok){ es = (await sb.auth.getSession()).data.session; if(es) return es; }
+    showToast("The Sales dashboard sign-in could not be read. Reload the dashboard.");
+    return null;
+  }
   var s = (await sb.auth.getSession()).data.session;
   if(!s) return null;
   var u = await sb.auth.getUser();
@@ -4115,6 +4138,128 @@ async function sgmFreshSession(){
     setTimeout(function(){ sessionExpiredShown = false; logout().catch(function(){}); }, 2500);
   }
   return null;
+}
+
+/* ============================================================
+   SALES SIGN-IN — 6-digit code (Sales uses authenticator codes for some users)
+   ============================================================ */
+function sgmAskMfaCode(message){
+  return new Promise(function(resolve){
+    var bd = document.createElement("div");
+    bd.className = "modal-backdrop show";
+    bd.style.zIndex = "400";
+    bd.innerHTML =
+      '<div class="modal" style="max-width:380px">' +
+        '<div class="modal-head"><h3>6-digit code</h3></div>' +
+        '<div class="modal-body" style="grid-template-columns:1fr">' +
+          '<p style="margin:0;font-size:13px;color:var(--text-muted)">' + escapeHtml(message || "Enter the 6-digit code from your authenticator app (the same code as for the Sales dashboard).") + '</p>' +
+          '<input id="sgmMfaInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:22px;letter-spacing:6px;text-align:center">' +
+        '</div>' +
+        '<div class="modal-foot"><button class="btn" type="button" data-a="cancel">Cancel</button><button class="btn primary" type="button" data-a="ok">Verify</button></div>' +
+      '</div>';
+    document.body.appendChild(bd);
+    var inp = bd.querySelector("#sgmMfaInput");
+    function done(v){ bd.remove(); resolve(v); }
+    bd.querySelector('[data-a="cancel"]').onclick = function(){ done(null); };
+    bd.querySelector('[data-a="ok"]').onclick = function(){ done((inp.value || "").replace(/\D/g, "")); };
+    inp.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); done((inp.value || "").replace(/\D/g, "")); } });
+    setTimeout(function(){ inp.focus(); }, 50);
+  });
+}
+/* After a password sign-in: if this Sales login has a 6-digit code set up, ask for it.
+   Returns true when the sign-in may continue. */
+async function sgmMfaStep(errEl){
+  try {
+    var lvl = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(lvl.error || !lvl.data) return true;
+    if(lvl.data.currentLevel === "aal2" || lvl.data.nextLevel !== "aal2") return true;
+    var f = await sb.auth.mfa.listFactors();
+    var totp = f.data && (f.data.totp || []).find(function(x){ return x.status === "verified"; });
+    if(!totp) return true;
+    var msg = null;
+    for(var i = 0; i < 3; i++){
+      var code = await sgmAskMfaCode(msg);
+      if(!code){ break; }
+      if(code.length !== 6){ msg = "The code has 6 digits. Try again."; continue; }
+      var v = await sb.auth.mfa.challengeAndVerify({ factorId: totp.id, code: code });
+      if(!v.error) return true;
+      msg = "That code did not work. Enter the newest code from the app.";
+    }
+    await sb.auth.signOut({ scope: "local" });
+    if(errEl) errEl.textContent = "Sign-in needs the 6-digit code from your authenticator app.";
+    return false;
+  } catch(e){
+    console.warn("6-digit code check:", e);
+    return true;
+  }
+}
+
+/* ============================================================
+   INSIDE THE SALES DASHBOARD — use the dashboard's sign-in (like Menu Mix)
+   The dashboard answers 'viewx-need-session' with 'viewx-session' {access_token}
+   and sends 'viewx-signout' when someone signs out there.
+   ============================================================ */
+var SGM_PARENT_ORIGINS = ["https://drcafe-bi.com", "https://www.drcafe-bi.com", location.origin];
+var sgmTokenWaiters = [];
+var sgmLastParentToken = "";
+function sgmAskParent(){
+  SGM_PARENT_ORIGINS.forEach(function(o){ try { window.parent.postMessage({ type: "viewx-need-session", app: "sgm" }, o); } catch(e){} });
+}
+function sgmParentToken(timeoutMs){
+  return new Promise(function(resolve){
+    var t = setTimeout(function(){ resolve(null); }, timeoutMs || 15000);
+    sgmTokenWaiters.push(function(tok){ clearTimeout(t); resolve(tok); });
+    sgmAskParent();
+  });
+}
+async function sgmUseParentToken(tok){
+  if(!tok || tok === sgmLastParentToken) { sgmTokenWaiters.splice(0).forEach(function(f){ f(tok); }); return; }
+  sgmLastParentToken = tok;
+  /* the refresh token stays with the dashboard; this page only borrows the current access token */
+  var r = await sb.auth.setSession({ access_token: tok, refresh_token: "held-by-sales-dashboard" });
+  if(r.error) console.warn("Dashboard sign-in:", r.error);
+  sgmTokenWaiters.splice(0).forEach(function(f){ f(r.error ? null : tok); });
+}
+if(SGM_EMBED){
+  window.addEventListener("message", function(e){
+    if(e.source !== window.parent || SGM_PARENT_ORIGINS.indexOf(e.origin) < 0) return;
+    var d = e.data || {};
+    if(d.type === "viewx-session" && typeof d.access_token === "string"){
+      var wasSignedIn = !!currentUser;
+      sgmUseParentToken(d.access_token).then(function(){ if(!wasSignedIn && !sgmEmbedStarting) sgmEmbedStart(); });
+    } else if(d.type === "viewx-signout"){
+      sgmEmbedSignedOut();
+    }
+  });
+  /* keep the borrowed sign-in fresh (the dashboard also pushes a new one when it refreshes) */
+  setInterval(function(){ if(currentUser) sgmAskParent(); }, 4 * 60 * 1000);
+}
+var sgmEmbedStarting = false;
+function sgmEmbedNote(html){
+  var n = q("sgmEmbedNote");
+  if(!n){
+    n = document.createElement("div");
+    n.id = "sgmEmbedNote";
+    n.style.cssText = "position:fixed;inset:0;z-index:350;display:grid;place-items:center;background:var(--bg,#f6f8fb);font-size:15px;color:var(--text,#0f172a);text-align:center;padding:24px";
+    document.body.appendChild(n);
+  }
+  n.innerHTML = html; n.style.display = html ? "grid" : "none";
+}
+async function sgmEmbedStart(){
+  if(sgmEmbedStarting) return;
+  sgmEmbedStarting = true;
+  try {
+    var ok = await restoreSession();
+    if(ok){ sgmEmbedNote(""); await afterSessionRestored(); }
+    else sgmEmbedNote('<div><div style="font-size:34px">🔒</div><b>No SGM access for this Sales login.</b><br>' +
+                      '<span style="color:var(--text-muted,#64748b)">Ask the SGM admin to add you in SGM → Users.</span></div>');
+  } finally { sgmEmbedStarting = false; }
+}
+function sgmEmbedSignedOut(){
+  if(currentUser){ logout().catch(function(){}); }
+  sgmLastParentToken = "";
+  sgmEmbedNote('<div><div style="font-size:34px">👋</div><b>Signed out of the Sales dashboard.</b><br>' +
+               '<span style="color:var(--text-muted,#64748b)">SGM opens again as soon as you sign in there.</span></div>');
 }
 
 /* ---------- Who saved an entry (columns from SQL 03, 26 Nov) ---------- */
@@ -4757,7 +4902,7 @@ async function sbFetchProfile(userId){
   if(error) throw error;
   if(!data){
     try { await sb.auth.signOut({ scope: "local" }); } catch(ignore){}
-    throw new Error("This login has no user profile. Ask the administrator to check the account in Supabase.");
+    throw new Error("This Sales login has no SGM access yet. Ask the SGM admin to add you in SGM → Users.");
   }
   return {
     id: data.id,
@@ -5067,16 +5212,17 @@ async function tryStoreLogin(){
   var err = q("loginStoreError");
   err.textContent = "";
   if(!code){ err.textContent = "Enter a store code."; return; }
-  if(!pin){ err.textContent = "Enter your PIN."; return; }
+  if(!pin){ err.textContent = "Enter your password."; return; }
 
   var email = code.toLowerCase() + "@drcafe.com";
-  var password = pin.length >= 6 ? pin : (pin + "00");
+  var password = pin;   /* the Sales password of the store login (dcXXX@drcafe.com) */
 
   err.textContent = "Signing in…";
 
   try {
     var result = await sb.auth.signInWithPassword({ email: email, password: password });
     if(result.error) throw result.error;
+    if(!(await sgmMfaStep(err))) return;
 
     var profile = await sbFetchProfile(result.data.user.id);
       if (profile.is_active === false) {
@@ -5104,7 +5250,7 @@ async function tryStoreLogin(){
     await finalizeLogin();
   } catch(e){
     console.error("Store login failed:", e);
-    err.textContent = (e && e.message) ? e.message : "Sign-in failed. Check store code and PIN.";
+    err.textContent = (e && e.message) ? e.message : "Sign-in failed. Check store code and password.";
   }
 }
 
@@ -5123,6 +5269,7 @@ async function tryManagerLogin(){
   try {
     var result = await sb.auth.signInWithPassword({ email: email, password: p });
     if(result.error) throw result.error;
+    if(!(await sgmMfaStep(err))) return;
 
     var profile = await sbFetchProfile(result.data.user.id);
      if (profile.is_active === false) {
@@ -5230,6 +5377,13 @@ async function restoreSession(){
 
     var user = sess.data.session.user;
     if(!user) return false;
+    /* a saved sign-in that still needs its 6-digit code is not enough (outside the dashboard) */
+    if(!SGM_EMBED){
+      var lvl = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(lvl.data && lvl.data.nextLevel === "aal2" && lvl.data.currentLevel !== "aal2"){
+        if(!(await sgmMfaStep(q("loginManagerError")))) return false;
+      }
+    }
 
     var profile = await sbFetchProfile(user.id);
     /* A user disabled since their last visit must not get back in */
@@ -12434,30 +12588,14 @@ function renderUsers(){
       if(!(currentUser && currentUser.role === "admin")){ showToast("Only admin can manage users."); return; }
       if(currentUser.username === uname){ showToast("You cannot delete the account you are signed in with."); return; }
       if(!window.confirm(
-        "Delete user " + uname + "?\n\n" +
-        "This removes the user and their sign-in from Supabase. It cannot be undone."
+        "Remove SGM access for " + uname + "?\n\n" +
+        "Their Sales login stays as it is; they just can no longer open SGM. You can add them again later."
       )) return;
       b.disabled = true;
       try {
-        var delSession = await sgmFreshSession();
-        if(!delSession) throw new Error("Your session has expired. Sign in again.");
-        var delRes = await fetch("https://zbbojjgvryhsqzpuwcyq.supabase.co/functions/v1/create-user", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + delSession.access_token
-          },
-          body: JSON.stringify({ action: "delete", username: uname })
-        });
-        var delBody = {};
-        try { delBody = await delRes.json(); } catch(ignore){}
-        if(!delRes.ok) throw new Error(delBody.error || delBody.message || ("Delete failed (" + delRes.status + ")."));
-        /* The old version of the function ignores "delete", so only
-           trust an explicit confirmation. */
-        if(!delBody.deleted){
-          throw new Error("The create-user function in Supabase has not been updated yet, so the user was not deleted.");
-        }
-        showToast("User " + uname + " deleted.", "success");
+        var del = await sb.from("profiles").delete().eq("username", uname);
+        if(del.error) throw del.error;
+        showToast("SGM access removed for " + uname + ".", "success");
         await reloadProfiles();
         renderUsers();
         renderAmMultiSelect();
@@ -12527,16 +12665,21 @@ function openUserModal(username){
   if(u){
     q("userModalTitle").textContent = "Edit User — "+u.username;
     q("umUsername").value = u.username;
-    q("umUsername").disabled = false;
+    q("umUsername").disabled = true;            /* the Sales login itself is not changed here */
+    if(q("umSalesHint")) q("umSalesHint").textContent = "Login and password are managed in the Sales dashboard.";
     q("umDisplay").value = u.display || u.username;
     q("umRole").value = u.role || "am";
     q("umPassword").value = u.password || "";
     var ids = u.storeIds || [];
     Array.from(sel.options).forEach(function(o){ o.selected = ids.indexOf(o.value) >= 0; });
   } else {
-    q("userModalTitle").textContent = "Add User";
+    q("userModalTitle").textContent = "Add User (existing Sales login)";
     q("umUsername").value = "";
     q("umUsername").disabled = false;
+    q("umUsername").oninput = sgmUserPickerInput;
+    q("umUsername").onchange = sgmUserPickerInput;
+    if(q("umSalesHint")) q("umSalesHint").textContent = "Loading the Sales users…";
+    loadSalesUsersForPicker().then(sgmUserPickerInput);
     q("umDisplay").value = "";
     q("umRole").value = "am";
     q("umPassword").value = "";
@@ -12755,7 +12898,7 @@ async function createAccounts(accounts, onProgress, fileLabel){
     var storeIds = (a.role === "admin") ? [] : (a.store_ids || []);
 
     try {
-      var resp = await fetch("https://zbbojjgvryhsqzpuwcyq.supabase.co/functions/v1/create-user", {
+      var resp = await fetch((function(){ throw new Error("Logins are created in the Sales dashboard."); })(), {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
         body: JSON.stringify({
@@ -13165,119 +13308,65 @@ async function bulkCreateManagers(){
     showToast("Bulk create failed: " + (e.message || e));
   }
 }
+/* ============================================================
+   USERS (merged into Sales): every SGM user is an existing Sales login.
+   "Add user" gives a Sales login SGM access (role, stores, modules, P&L lines).
+   Logins and passwords are managed in the Sales dashboard, not here.
+   ============================================================ */
+var sgmSalesUsers = [];
+async function loadSalesUsersForPicker(){
+  var r = await sb.rpc("sales_users_for_picker");
+  if(r.error){ showToast("Could not load the Sales users: " + (r.error.message || r.error)); return; }
+  sgmSalesUsers = r.data || [];
+  var dl = q("umSalesList");
+  if(dl){
+    dl.innerHTML = sgmSalesUsers.filter(function(u){ return !u.in_sgm; }).map(function(u){
+      var label = u.email + (u.sales_name ? " — " + u.sales_name : "") + (u.sales_active === false ? " (switched off in Sales)" : "");
+      return '<option value="' + escapeAttr(u.email) + '">' + escapeHtml(label) + '</option>';
+    }).join("");
+  }
+}
+function salesUserFor(text){
+  var t = String(text || "").trim().toLowerCase();
+  if(!t) return null;
+  return sgmSalesUsers.find(function(u){ return u.email === t; }) ||
+         sgmSalesUsers.find(function(u){ return u.email.split("@")[0] === t; }) || null;
+}
+function sgmUserPickerInput(){
+  if(editingUserUsername) return;
+  var su = salesUserFor(q("umUsername").value);
+  var hint = q("umSalesHint");
+  if(hint){
+    hint.textContent = !q("umUsername").value ? "Start typing a name or email, then pick from the list."
+      : !su ? "No Sales login with this email yet."
+      : su.in_sgm ? "This Sales login already has SGM access."
+      : "✓ " + su.email + (su.sales_name ? " (" + su.sales_name + ")" : "");
+  }
+  if(su && !q("umDisplay").value) q("umDisplay").value = su.sales_name || su.email.split("@")[0];
+}
+
 async function saveUserModal(){
   if(!(currentUser && currentUser.role === "admin")){
     showToast("Only admin can manage users.");
     return;
   }
-
-  var uname = (q("umUsername").value||"").trim().toLowerCase();
-  if(!uname){ showToast("Username is required."); return; }
-
   var role = q("umRole").value;
-  var display = (q("umDisplay").value||"").trim() || uname;
-  var typedPw = (q("umPassword").value||"").trim();
   var ids = Array.from(q("umStores").selectedOptions).map(function(o){ return o.value; });
   var access = accCollect();
   if(!access) return;
-  /* No more "0000" default: a typed password must be at least 6 characters.
-     Leaving it blank keeps the current password (edit) or creates a random one (new user). */
-  if(typedPw && typedPw.length < 6){
-    showToast("Password must be at least 6 characters.");
-    return;
-  }
-  var generatedPw = !editingUserUsername && !typedPw;
-  var password = typedPw || randomPassword(role === "store" ? "pin" : "word");
-  var email = uname + "@drcafe.com";
   var saveBtn = q("userModalSave");
 
-  /* ========== EDIT EXISTING USER ========== */
+  /* ========== EDIT: role, stores, department, modules (login stays as it is) ========== */
   if(editingUserUsername){
-    var oldUname = editingUserUsername;
-    var renaming = uname !== oldUname;
-    if(renaming){
-      if(!/^[a-z0-9._-]+$/.test(uname)){
-        showToast("Username can only use letters, numbers, dot, dash and underscore.");
-        return;
-      }
-      if(state.users.some(function(x){ return String(x.username||"").toLowerCase() === uname; })){
-        showToast("Username " + uname + " is already taken.");
-        return;
-      }
-      if(!window.confirm(
-        "Change username from " + oldUname + " to " + uname + "?\n\n" +
-        "They will sign in as " + uname + " from now on. Their password stays the same."
-      )) return;
-    }
+    var display = (q("umDisplay").value || "").trim() || editingUserUsername;
     try {
       if(saveBtn){ saveBtn.disabled = true; saveBtn.textContent = "Updating…"; }
-
-      /* Rename = username in profiles + sign-in email together, done by the
-         rename-user function. If it fails nothing is changed. */
-      if(renaming){
-        var renSession = await sgmFreshSession();
-        if(!renSession) throw new Error("Your session has expired. Sign in again.");
-        var renRes = await fetch("https://zbbojjgvryhsqzpuwcyq.supabase.co/functions/v1/create-user", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + renSession.access_token
-          },
-          body: JSON.stringify({ action: "rename", old_username: oldUname, new_username: uname })
-        });
-        var renBody = {};
-        try { renBody = await renRes.json(); } catch(ignore){}
-        if(!renRes.ok){
-          throw new Error(renBody.error || renBody.message || ("Rename failed (" + renRes.status + ")."));
-        }
-        /* The old version of the function ignores "rename" and answers
-           with something else, so only trust an explicit confirmation. */
-        if(!renBody.renamed){
-          throw new Error("The create-user function in Supabase has not been updated yet, so the username was not changed.");
-        }
-        if(currentUser && currentUser.username === oldUname) currentUser.username = uname;
-        editingUserUsername = uname;
-      }
-
-      var { error: profileError } = await sb.from("profiles")
-        .update({
-          display_name: display,
-          role: role,
-          store_ids: (role === "admin") ? [] : ids
-        })
+      var upd = await sb.from("profiles")
+        .update({ display_name: display, role: role, store_ids: (role === "admin") ? [] : ids })
         .eq("username", editingUserUsername);
-
-      if(profileError) throw profileError;
-
-      /* Only change the password when one was typed in. A blank field (or a
-         save that renames the user) leaves the password untouched. */
-      var typedPassword = (q("umPassword").value||"").trim();
-      if(!renaming && typedPassword) try {
-        var session = await sgmFreshSession();
-        if(session) {
-          await fetch("https://zbbojjgvryhsqzpuwcyq.supabase.co/functions/v1/create-user", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": "Bearer " + session.access_token
-            },
-            body: JSON.stringify({
-              email: editingUserUsername + "@drcafe.com",
-              password: password,
-              username: editingUserUsername,
-              display_name: display,
-              role: role,
-              store_ids: (role === "admin") ? [] : ids
-            })
-          });
-        }
-      } catch(authErr) { console.warn("Auth password update skipped/failed:", authErr); }
-
+      if(upd.error) throw upd.error;
       await saveUserDepartment(editingUserUsername, role);
-      var prevU = state.users.find(function(x){ return x.username === editingUserUsername || x.username === oldUname; });
-      if(access.modules || access.pnl_lines || (prevU && (prevU.modules || prevU.pnlLines))){
-        await saveUserAccess(editingUserUsername, access);
-      }
+      await saveUserAccess(editingUserUsername, access);
       showToast("User " + editingUserUsername + " updated.", "success");
       closeUserModal();
       await reloadProfiles();
@@ -13290,63 +13379,33 @@ async function saveUserModal(){
     return;
   }
 
-  /* ========== CREATE NEW USER ========== */
+  /* ========== ADD: give an existing Sales login SGM access ========== */
+  var typed = (q("umUsername").value || "").trim();
+  if(!typed){ showToast("Pick a Sales user."); return; }
   try {
-    if(saveBtn){ saveBtn.disabled = true; saveBtn.textContent = "Creating…"; }
-
-    // 🔥 FORCE A FRESH TOKEN
-    var { data: refreshData, error: refreshError } = await sb.auth.refreshSession();
-    if(refreshError || !refreshData.session){
-      showToast("Session expired. Please log out and log back in.");
-      return;
+    if(saveBtn){ saveBtn.disabled = true; saveBtn.textContent = "Adding…"; }
+    if(!sgmSalesUsers.length) await loadSalesUsersForPicker();
+    var su = salesUserFor(typed);
+    if(!su){ showToast("No Sales login found for \"" + typed + "\". Create the login in the Sales dashboard first, then add it here."); return; }
+    if(su.in_sgm || (state.users || []).some(function(x){ return x.id === su.id; })){
+      showToast(su.email + " already has SGM access. Use Edit to change it."); return;
     }
-    var validToken = refreshData.session.access_token;
-
-    var resp = await fetch(
-      "https://zbbojjgvryhsqzpuwcyq.supabase.co/functions/v1/create-user",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + validToken
-        },
-        body: JSON.stringify({
-          action: "create",
-          email: email,
-          password: password,
-          username: uname,
-          display_name: display,
-          role: role,
-          store_ids: (role === "admin") ? [] : ids
-        })
-      }
-    );
-
-    var result = await resp.json();
-    if(!resp.ok || !result.success){
-      showToast("Create failed: " + (result.error || resp.statusText));
-      return;
+    var uname = su.email.split("@")[0];
+    if((state.users || []).some(function(x){ return String(x.username || "").toLowerCase() === uname; })){
+      showToast("The SGM username " + uname + " is already used by another login."); return;
     }
-    /* The function answers "Password updated" when the sign-in already
-       existed, which means no new user was made. */
-    if(result.message === "Password updated"){
-      showToast("A user with the sign-in name " + uname + " already exists. No new user was created.");
-      return;
-    }
-
+    var displayName = (q("umDisplay").value || "").trim() || su.sales_name || uname;
+    var ins = await sb.from("profiles").insert({
+      id: su.id, username: uname, display_name: displayName, role: role,
+      store_ids: (role === "admin") ? [] : ids, is_active: true,
+      modules: access.modules, pnl_lines: access.pnl_lines
+    });
+    if(ins.error) throw ins.error;
     if(role === "dept"){ try { await saveUserDepartment(uname, role); } catch(dErr){ console.warn("Department save:", dErr); } }
-    if(access.modules || access.pnl_lines){
-      try { await saveUserAccess(uname, access); }
-      catch(aErr){ showToast("User created, but module access was not saved: " + (aErr.message || aErr) + " Edit the user to set it again."); }
-    }
-    showToast("✓ User " + uname + " created.", "success");
-    if(generatedPw){
-      window.prompt("User " + uname + " was created with this password. Copy it now and pass it on; it is not shown again.", password);
-    }
+    showToast("✓ " + su.email + " can now use SGM (Sales password).", "success");
     closeUserModal();
     await reloadProfiles();
     renderUsers();
-
   } catch(e){
     showToast("Error: " + (e.message || e));
   } finally {
@@ -14379,8 +14438,30 @@ document.addEventListener("keydown", function(e){
   q("plannedHours").value = state.settings.plannedHours || 24;
   renderSalaryTable();
    q("appShell").style.display = "none";
+  if(SGM_EMBED){
+    /* Inside the Sales dashboard: no SGM sign-in screen; wait for the dashboard's sign-in */
+    q("loginScreen").classList.remove("show");
+    var lo = q("logoutBtn"); if(lo) lo.style.display = "none";
+    sgmEmbedNote('<div><div style="font-size:30px">⏳</div><b>Opening SGM…</b><br><span style="color:var(--text-muted,#64748b)">Using your Sales dashboard sign-in.</span></div>');
+    sgmParentToken(120000).then(function(tok){
+      if(tok){ if(!currentUser) sgmEmbedStart(); }
+      else sgmEmbedNote('<div><b>SGM could not get your dashboard sign-in.</b><br>Reload the Sales dashboard.</div>');
+    });
+    return;
+  }
   restoreSession().then(async function(ok){
     if(ok){
+      await afterSessionRestored();
+    } else {
+      q("loginScreen").classList.add("show");
+    }
+  });
+}
+
+/* What happens after a saved (or dashboard) sign-in is accepted */
+async function afterSessionRestored(){
+  {
+    {
       computeVisibleStores();
       pullFilterPersistence();
       setupStores();
@@ -14401,10 +14482,8 @@ document.addEventListener("keydown", function(e){
       switchView("daily");
       openAlertsFromLink();   /* opened from a tapped notification */
       if(location.hash !== "#alerts") remindPendingActionsOnLogin();   /* cost alerts waiting for my action */
-    } else {
-      q("loginScreen").classList.add("show");
     }
-  });
+  }
 }
 
 try {
@@ -14482,8 +14561,8 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeEx
      who has alerts on and the recent checks.
    Set VAPID_PUBLIC_KEY after generating the keys (SGM_push_keys.html).
    ============================================================ */
-var VAPID_PUBLIC_KEY = "BN8eFvSMOetv1_HgtvU-l6NcF44n6XchquLOM_-LGpvm8QObbMgOW093UHA8HkfQWCsZRp4R5ekjGOTdljXSCj4";   /* paste the PUBLIC key here — never the private one */
-var ALERTS_FUNCTION_URL = SUPABASE_URL + "/functions/v1/weekly-labour-alerts";
+var VAPID_PUBLIC_KEY = "BPT6K-tgKVCBqaVe1a0gbW5hhHggMiUwuxH1w3Ox3kURgGuTHe2JyMH9q3z9IAZuKQzfySTWVBSH4cRKzghUn30";   /* paste the PUBLIC key here — never the private one */
+var ALERTS_FUNCTION_URL = SUPABASE_URL + "/functions/v1/sgm-weekly-labour-alerts";
 
 function alIsIos(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 
@@ -14777,6 +14856,7 @@ function alPromptShow(mode, count){
 }
 
 async function ensureAlertsOnLogin(){
+  if(SGM_EMBED) return;   /* alerts are turned on in the installed SGM app, not inside the dashboard */
   try {
     if(!currentUser || currentUser.role === "viewer" || !VAPID_PUBLIC_KEY) return;
     var secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -14985,7 +15065,7 @@ async function saveMyAlertAction(){
     msg.textContent = "Saving…";
     var args = { p_receipt_id: Number(m.dataset.rid), p_note: note };
     if(photoPath) args.p_photo = photoPath;
-    var res = await sb.rpc("sgm_submit_alert_action", args);
+    var res = await sb.rpc("submit_alert_action", args);
     if(res.error) throw res.error;
     m.classList.remove("show");
     showToast("✓ Your action is saved" + (photoPath ? " with the photo" : "") + " and added to the weekly Action Plan.", "success");
@@ -15020,7 +15100,7 @@ async function openAlertPhoto(path){
 /* Opening Alerts (or tapping a notification) counts as having seen your alerts */
 function markMyAlertsSeen(){
   if(!currentUser) return;
-  sb.rpc("sgm_mark_alerts_seen").then(function(){}, function(){});
+  sb.rpc("mark_alerts_seen").then(function(){}, function(){});
 }
 
 /* After sign-in: remind about alerts still waiting for this person's action */
@@ -15573,7 +15653,7 @@ async function sendFollowupsNow(){
     var session = await sgmFreshSession();
     if(!session) throw new Error("Your session has expired. Sign in again.");
     async function call(dry){
-      var resp = await fetch(SUPABASE_URL + "/functions/v1/alert-followups", {
+      var resp = await fetch(SUPABASE_URL + "/functions/v1/sgm-alert-followups", {
         method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
         body: JSON.stringify({ dryRun: dry, force: true })
       });
@@ -15636,7 +15716,7 @@ async function deleteAlertCheck(){
 })();
 
 /* Admin: remind stores with no entry for yesterday (preview first, then send) */
-var REMINDERS_FUNCTION_URL = SUPABASE_URL + "/functions/v1/daily-missing-reminders";
+var REMINDERS_FUNCTION_URL = SUPABASE_URL + "/functions/v1/sgm-daily-missing-reminders";
 async function remindMissingEntries(){
   var btn = q("alRemindBtn"), label = btn.textContent;
   btn.disabled = true; btn.textContent = "Checking…";
@@ -15693,7 +15773,7 @@ async function renderAlerts(){
   if(rSave) rSave.addEventListener("click", function(){ saveAlertRules(); });
   if(rReset) rReset.addEventListener("click", function(){ renderAlertRules(true); });
   /* Register the service worker early so a tapped notification can open the app */
-  if(alPushSupported() && VAPID_PUBLIC_KEY && (location.protocol === "https:" || location.hostname === "localhost")){
+  if(!SGM_EMBED && alPushSupported() && VAPID_PUBLIC_KEY && (location.protocol === "https:" || location.hostname === "localhost")){
     navigator.serviceWorker.register("sw.js").catch(function(e){ console.warn("Service worker:", e); });
   }
 })();
